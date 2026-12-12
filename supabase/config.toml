@@ -1,0 +1,6 @@
+[functions.api-gateway]
+verify_jwt = false
+
+[functions.gcp-connect]
+verify_jwt = false
+

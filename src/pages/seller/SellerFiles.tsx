@@ -1,0 +1,144 @@
+import { useEffect, useState } from 'react';
+import { CloudUpload, Clock, FileJson, Power } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { Card, CardHeader, Button, Input, Textarea, Badge, Table, EmptyRow } from '@/components/ui';
+import { formatDuration } from '@/lib/time';
+import { useAuth } from '@/contexts/AuthContext';
+import type { SellerFile } from '@/types';
+
+export default function SellerFiles() {
+  const [files, setFiles] = useState<SellerFile[]>([]);
+  const [showAdd, setShowAdd] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [form, setForm] = useState({ name: '', credential_json: '' });
+  const [tick, setTick] = useState(0);
+  const { profile } = useAuth();
+
+  const load = async () => {
+    if (!profile) return;
+    const { data } = await supabase
+      .from('seller_files')
+      .select('*')
+      .eq('seller_id', profile.id)
+      .order('created_at', { ascending: false });
+    setFiles(data ?? []);
+  };
+
+  useEffect(() => { load(); }, [profile]);
+
+  // live second-by-second tick for active files
+  useEffect(() => {
+    const t = setInterval(() => setTick(v => v + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const readFile = async (f: File) => {
+    try {
+      const text = await f.text();
+      JSON.parse(text);
+      setForm(prev => ({ ...prev, credential_json: text, name: prev.name || f.name.replace(/\.json$/i, '') }));
+    } catch {
+      alert('That file does not contain valid JSON');
+    }
+  };
+
+  const upload = async () => {
+    if (!form.name.trim()) { alert('Give this file a name'); return; }
+    let cred: unknown;
+    try { cred = JSON.parse(form.credential_json); } catch { alert('Credential JSON is not valid JSON'); return; }
+    setLoading(true);
+    const { error } = await supabase.rpc('seller_upload_file', {
+      p_name: form.name.trim(),
+      p_credential: cred,
+      p_provider_type: 'google_ai',
+    });
+    setLoading(false);
+    if (error) { alert(error.message === 'Account suspended' ? 'Your account is suspended — contact the admin.' : 'Could not upload the file. Please try again.'); return; }
+    setShowAdd(false);
+    setForm({ name: '', credential_json: '' });
+    load();
+  };
+
+  const liveSeconds = (f: SellerFile) => {
+    if (f.status !== 'active' || !f.activated_at) return Number(f.active_seconds ?? 0);
+    return Number(f.active_seconds ?? 0) + Math.floor((Date.now() - new Date(f.activated_at).getTime()) / 1000);
+  };
+
+  const tone = (s: SellerFile['status']) =>
+    s === 'active' ? 'green' : s === 'pending' ? 'amber' : 'red';
+
+  return (
+    <Card>
+      <CardHeader
+        title="My JSON Files"
+        subtitle="Upload unlimited Google AI credential JSON files. Active time is counted while the admin keeps a file active."
+        action={<Button onClick={() => setShowAdd(true)}><CloudUpload className="h-4 w-4" /> Upload JSON</Button>}
+      />
+      <Table head={['File', 'Status', 'Active Time', 'Uploaded', '']}>
+        {files.length === 0 && <EmptyRow colSpan={5} text="No files yet — upload your first credential JSON" />}
+        {files.map(f => (
+          <tr key={f.id} className="text-slate-700">
+            <td className="px-6 py-3">
+              <div className="flex items-center gap-2">
+                <FileJson className="h-4 w-4 text-slate-400" />
+                <span className="font-medium text-slate-900">{f.name}</span>
+              </div>
+            </td>
+            <td className="px-6 py-3"><Badge tone={tone(f.status)}>{f.status}</Badge></td>
+            <td className="px-6 py-3">
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs">
+                <Clock className={'h-3.5 w-3.5 ' + (f.status === 'active' ? 'text-emerald-500' : 'text-slate-400')} />
+                {formatDuration(liveSeconds(f))}
+              </span>
+            </td>
+            <td className="px-6 py-3 text-sm text-slate-500">{new Date(f.created_at).toLocaleDateString()}</td>
+            <td className="px-6 py-3 text-right">
+              {f.status === 'suspended' && <span className="inline-flex items-center gap-1 text-xs text-rose-500"><Power className="h-3 w-3" /> paused by admin</span>}
+            </td>
+          </tr>
+        ))}
+      </Table>
+      <div className="px-6 pb-4 text-xs text-slate-400">Live time updates every second for active files. {tick < 0 ? '' : ''}</div>
+
+      {showAdd && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-slate-900/50" onClick={() => setShowAdd(false)} />
+          <div className="relative w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
+            <h3 className="mb-4 text-lg font-semibold text-slate-900">Upload JSON File</h3>
+            <div className="space-y-4">
+              <Input label="File Name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. My GCP Key 01" />
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-medium text-slate-700">Upload credential JSON file</span>
+                <label
+                  onDragOver={e => e.preventDefault()}
+                  onDrop={async e => {
+                    e.preventDefault();
+                    const f = e.dataTransfer.files?.[0];
+                    if (f) await readFile(f);
+                  }}
+                  className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center transition hover:border-emerald-400 hover:bg-emerald-50/40"
+                >
+                  <CloudUpload className="h-6 w-6 text-slate-400" />
+                  <span className="text-sm font-medium text-slate-600">Choose a .json file or drag it here</span>
+                  <span className="text-xs text-slate-400">Unlimited uploads. The admin activates your file after review.</span>
+                  <input type="file" accept=".json,application/json" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) readFile(f); }} />
+                </label>
+              </label>
+              <Textarea
+                label="Or paste the JSON here"
+                rows={6}
+                value={form.credential_json}
+                onChange={e => setForm({ ...form, credential_json: e.target.value })}
+                placeholder='{ "api_key": "AIza..." }'
+              />
+              <div className="flex justify-end gap-3 pt-2">
+                <Button variant="secondary" onClick={() => setShowAdd(false)}>Cancel</Button>
+                <Button onClick={upload} loading={loading}><CloudUpload className="h-4 w-4" /> Upload</Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}

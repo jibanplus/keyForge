@@ -1,0 +1,13 @@
+{
+  "projectId": "73610993",
+  "functions": {
+    "api-gateway": {
+      "hasChanged": false,
+      "hash": "eec0c380977bb99469d0e6a41934f2bab37fec41a3c1845c613d1b7934f3c0d7"
+    },
+    "gcp-connect": {
+      "hasChanged": false,
+      "hash": "ac95be7bf639f337d2744c17092c720e2320d0518713310a953cbe8a174af725"
+    }
+  }
+}

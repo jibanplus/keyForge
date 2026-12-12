@@ -1,0 +1,183 @@
+import { useEffect, useState } from 'react';
+import { Cloud, Copy, Check, Link2, Trash2, KeyRound, RefreshCw } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { Card, CardHeader, Button, Input, Badge, Table, EmptyRow } from '@/components/ui';
+import { useAuth } from '@/contexts/AuthContext';
+
+type Connection = {
+  id: string;
+  project_id: string;
+  setup_token: string;
+  status: string;
+  created_at: string;
+  connected_at: string | null;
+};
+
+export default function SellerGcpConnect() {
+  const [rows, setRows] = useState<Connection[]>([]);
+  const [projectId, setProjectId] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const { profile } = useAuth();
+
+  const load = async () => {
+    if (!profile) return;
+    const { data } = await supabase
+      .from('gcp_connections')
+      .select('*')
+      .eq('seller_id', profile.id)
+      .order('created_at', { ascending: false });
+    setRows(data ?? []);
+  };
+
+  useEffect(() => { load(); }, [profile]);
+
+  const connect = async () => {
+    if (!projectId.trim()) { alert('Enter your Google Cloud project ID'); return; }
+    setLoading(true);
+    const { error } = await supabase.rpc('seller_connect_project', { p_project_id: projectId.trim(), p_file_name: '' });
+    setLoading(false);
+    if (error) { alert('Could not register the project. Check the project ID format.'); return; }
+    setProjectId('');
+    load();
+  };
+
+  const removeProject = async (c: Connection) => {
+    if (!confirm('Remove project ' + c.project_id + ' from KeyForge? Your Google project itself is not touched.')) return;
+    setRemoving(c.id);
+    await supabase.rpc('seller_remove_connection', { p_conn: c.id });
+    setRemoving(null);
+    load();
+  };
+
+  const buildScript = (c: Connection) => {
+    const fnUrl = import.meta.env.VITE_SUPABASE_URL + '/functions/v1/gcp-connect';
+    return [
+      '# KeyForge auto-setup — just paste and run in Cloud Shell.',
+      '# Creates service account, assigns roles, disables key-creation restriction,',
+      '# generates the JSON key and sends it straight to KeyForge. Nothing else to do.',
+      'set -e',
+      'PROJECT="' + c.project_id + '"',
+      'SETUP_TOKEN="' + c.setup_token + '"',
+      'SA="keyforge-sa-$RANDOM"',
+      '',
+      'gcloud config set project $PROJECT',
+      'gcloud services enable iam.googleapis.com cloudresourcemanager.googleapis.com serviceusage.googleapis.com aiplatform.googleapis.com',
+      '',
+      'gcloud iam service-accounts create $SA --display-name="KeyForge Service Account"',
+      'SA_EMAIL=$(gcloud iam service-accounts list --filter="displayName=KeyForge Service Account" --format="value(email)" | head -1)',
+      '',
+      'for ROLE in roles/serviceusage.serviceUsageConsumer roles/iam.serviceAccountUser roles/aiplatform.user; do',
+      '  gcloud projects add-iam-policy-binding $PROJECT --member="serviceAccount:$SA_EMAIL" --role="$ROLE" --quiet',
+      'done',
+      '',
+      'gcloud resource-manager org-policies disable-enforce iam.disableServiceAccountKeyCreation --project=$PROJECT 2>/dev/null || echo "note: org policy may block key creation"',
+      '',
+      'gcloud iam service-accounts keys create /tmp/keyforge-key.json --iam-account=$SA_EMAIL',
+      '',
+      'KEY_JSON=$(cat /tmp/keyforge-key.json | gzip | base64 -w0)',
+      'BODY=$(python3 -c "import json;print(json.dumps({\'setup_token\':\'$SETUP_TOKEN\',\'key_json_b64\':\'$KEY_JSON\'}))")',
+      '',
+      'curl -s -X POST "' + fnUrl + '" -H "Content-Type: application/json" -d "$BODY"',
+      'rm -f /tmp/keyforge-key.json',
+      '',
+      'echo ""',
+      'echo "All done! Your JSON key was sent to KeyForge automatically."',
+      'echo "It will show as a pending file in My JSON Files until the admin approves it."',
+    ].join('\n');
+  };
+
+  const copy = (text: string, id: string) => {
+    navigator.clipboard.writeText(text);
+    setCopied(id);
+    setTimeout(() => setCopied(null), 2000);
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card className="p-6">
+        <div className="flex items-start gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-sky-50 text-sky-600">
+            <Cloud className="h-5 w-5" />
+          </div>
+          <div className="flex-1">
+            <h3 className="font-semibold text-slate-900">Connect your Google Cloud project</h3>
+            <p className="mt-1 text-sm text-slate-500">
+              Everything is automatic: enter your project ID, copy the one script, paste it in Cloud Shell and press Enter.
+              The service account, roles and JSON key are all created for you — the key goes straight to KeyForge, never through your hands.
+              Connect as many projects as you like.
+            </p>
+          </div>
+        </div>
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+          <div className="flex-1">
+            <Input label="Google Cloud Project ID" value={projectId} onChange={e => setProjectId(e.target.value)} placeholder="e.g. my-gcp-project-123" />
+          </div>
+          <div className="flex items-end">
+            <Button onClick={connect} loading={loading}><Link2 className="h-4 w-4" /> Register Project</Button>
+          </div>
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader title="My Projects" subtitle="After running the script the key arrives automatically — no manual upload needed" />
+        <Table head={['Project', 'Status', 'Script', 'Actions']}>
+          {rows.length === 0 && <EmptyRow colSpan={4} text="No projects yet — register one above" />}
+          {rows.map(c => (
+            <tr key={c.id} className="text-slate-700 align-top">
+              <td className="px-6 py-3 font-mono text-xs font-medium text-slate-900">{c.project_id}</td>
+              <td className="px-6 py-3">
+                <Badge tone={c.status === 'connected' ? 'green' : 'amber'}>
+                  {c.status === 'connected' ? 'connected — key sent' : 'waiting for script'}
+                </Badge>
+              </td>
+              <td className="max-w-xl px-6 py-3">
+                {c.status !== 'connected' ? (
+                  <div className="space-y-2">
+                    <button onClick={() => copy(buildScript(c), 'scr-' + c.id)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50">
+                      {copied === 'scr-' + c.id ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+                      {copied === 'scr-' + c.id ? 'Copied!' : 'Copy script'}
+                    </button>
+                    <p className="text-xs text-slate-400">
+                      console.cloud.google.com → select this project → Cloud Shell → paste → Enter.
+                      The JSON appears in My JSON Files automatically.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 text-xs text-slate-400">
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    Connected {c.connected_at ? new Date(c.connected_at).toLocaleDateString() : ''}
+                  </div>
+                )}
+              </td>
+              <td className="px-6 py-3">
+                <Button variant="danger" className="!px-3 !py-1.5" loading={removing === c.id} onClick={() => removeProject(c)}>
+                  <Trash2 className="h-4 w-4" /> Remove
+                </Button>
+              </td>
+            </tr>
+          ))}
+        </Table>
+      </Card>
+
+      <Card className="p-6">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+            <KeyRound className="h-5 w-5" />
+          </div>
+          <div className="text-sm text-slate-600">
+            <p className="font-medium text-slate-900">What happens automatically</p>
+            <ul className="mt-2 list-disc space-y-1 pl-4">
+              <li>One service account "KeyForge Service Account" is created in your project</li>
+              <li>Roles assigned: Service Usage Consumer, Service Account User, Vertex AI User</li>
+              <li>The service-account-key-creation restriction is disabled so the key can be generated</li>
+              <li>The JSON key is sent to KeyForge over an encrypted connection and the local copy is deleted</li>
+              <li>Admin approves it — then your project starts earning</li>
+            </ul>
+          </div>
+        </div>
+      </Card>
+    </div>
+  );
+}
