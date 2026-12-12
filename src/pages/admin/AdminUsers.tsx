@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
-import { ShieldOff, ShieldCheck, Plus, Minus, Trash2 } from 'lucide-react';
+import { ShieldOff, ShieldCheck, Plus, Minus, Trash2, UserRound } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { Card, CardHeader, Table, EmptyRow, Badge, Button } from '@/components/ui';
+import { Card, CardHeader, Table, EmptyRow, Badge, Button, Modal } from '@/components/ui';
 import { formatUsd, formatDate } from '@/lib/utils';
-import type { Profile } from '@/types';
+import type { Profile, BalanceTransaction } from '@/types';
 
 export default function AdminUsers() {
   const [users, setUsers] = useState<Profile[]>([]);
+  const [selected, setSelected] = useState<Profile | null>(null);
+  const [history, setHistory] = useState<BalanceTransaction[]>([]);
+  const [filter, setFilter] = useState<'all' | 'credit' | 'debit'>('all');
 
   const load = async () => {
     const { data } = await supabase.from('profiles').select('*').order('created_at', { ascending: false });
@@ -49,6 +52,21 @@ export default function AdminUsers() {
     load();
   };
 
+  const openUser = async (u: Profile) => {
+    setSelected(u);
+    setFilter('all');
+    const { data } = await supabase
+      .from('balance_transactions')
+      .select('*')
+      .eq('user_id', u.id)
+      .order('created_at', { ascending: false });
+    setHistory(data ?? []);
+  };
+
+  const filteredHistory = history.filter(t =>
+    filter === 'all' ? true : filter === 'credit' ? t.delta > 0 : t.delta < 0
+  );
+
   return (
     <Card>
       <CardHeader title="All Sellers" subtitle="Suspend accounts, add wallet funds or adjust balances" />
@@ -56,7 +74,11 @@ export default function AdminUsers() {
         {users.length === 0 && <EmptyRow colSpan={6} text="No sellers yet" />}
         {users.map(u => (
           <tr key={u.id} className="text-slate-300">
-            <td className="px-6 py-3 font-medium text-slate-100">{u.email}</td>
+            <td className="px-6 py-3">
+              <button onClick={() => openUser(u)} className="font-medium text-slate-100 underline decoration-dotted underline-offset-4 transition hover:text-emerald-400" title="View details">
+                {u.email}
+              </button>
+            </td>
             <td className="px-6 py-3"><Badge tone={u.role === 'admin' ? 'blue' : 'slate'}>{u.role === 'seller' ? 'seller' : u.role}</Badge></td>
             <td className="px-6 py-3">
               <button onClick={() => adjustBalance(u)} className="underline decoration-dotted underline-offset-4 transition hover:text-emerald-400" title="Click to edit">
@@ -83,6 +105,76 @@ export default function AdminUsers() {
           </tr>
         ))}
       </Table>
+
+      {selected && (
+        <Modal title="Seller Details" onClose={() => setSelected(null)}>
+          <div className="space-y-5">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-400">
+                <UserRound className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="font-semibold text-slate-100">{selected.email}</p>
+                <p className="text-xs text-slate-400">Joined {formatDate(selected.created_at)}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <div className="rounded-lg bg-slate-800/60 p-3">
+                <p className="text-xs text-slate-400">Balance</p>
+                <p className="mt-0.5 font-semibold text-slate-100">{formatUsd(selected.balance_usd)}</p>
+              </div>
+              <div className="rounded-lg bg-slate-800/60 p-3">
+                <p className="text-xs text-slate-400">Status</p>
+                <p className="mt-0.5"><Badge tone={selected.status === 'active' ? 'green' : 'red'}>{selected.status}</Badge></p>
+              </div>
+              <div className="rounded-lg bg-slate-800/60 p-3">
+                <p className="text-xs text-slate-400">Role</p>
+                <p className="mt-0.5 font-medium text-slate-200">{selected.role}</p>
+              </div>
+              <div className="rounded-lg bg-slate-800/60 p-3">
+                <p className="text-xs text-slate-400">BEP20 Wallet</p>
+                <p className="mt-0.5 truncate font-mono text-xs text-slate-200">{selected.bep20_address || '—'}</p>
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-2 flex gap-1.5">
+                {(['all', 'credit', 'debit'] as const).map(f => (
+                  <button
+                    key={f}
+                    onClick={() => setFilter(f)}
+                    className={'rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition ' + (filter === f ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30' : 'bg-slate-800 text-slate-400 hover:text-slate-200')}
+                  >
+                    {f === 'all' ? 'All' : f === 'credit' ? 'Credit' : 'Debit'}
+                  </button>
+                ))}
+              </div>
+              <div className="max-h-56 overflow-y-auto rounded-lg border border-slate-800">
+                {filteredHistory.length === 0 && <p className="px-4 py-6 text-center text-sm text-slate-400">No transactions</p>}
+                {filteredHistory.map(t => (
+                  <div key={t.id} className="flex items-center justify-between gap-3 border-b border-slate-800/60 px-4 py-2.5 last:border-0">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm text-slate-200">{t.reason}</p>
+                      <p className="text-xs text-slate-400">{new Date(t.created_at).toLocaleString()}</p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className={'text-sm font-semibold ' + (t.delta > 0 ? 'text-emerald-400' : 'text-rose-400')}>
+                        {t.delta > 0 ? '+' : ''}{formatUsd(t.delta)}
+                      </span>
+                      <ArrowDownToLine className="h-3.5 w-3.5 text-slate-400" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <Button variant="secondary" onClick={() => setSelected(null)}>Close</Button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </Card>
   );
 }
