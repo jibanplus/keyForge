@@ -4,7 +4,6 @@ import Layout from '@/components/Layout';
 import Auth from '@/pages/Auth';
 import ResetPassword from '@/pages/ResetPassword';
 import AdminOverview from '@/pages/admin/AdminOverview';
-import AdminProviders from '@/pages/admin/AdminProviders';
 import AdminSellerFiles from '@/pages/admin/AdminSellerFiles';
 import AdminUsers from '@/pages/admin/AdminUsers';
 import AdminWithdrawals from '@/pages/admin/AdminWithdrawals';
@@ -20,7 +19,6 @@ import type { ReactNode } from 'react';
 const adminNav = [
   { to: '/admin', label: 'Overview' },
   { to: '/admin/files', label: 'Seller Files' },
-  { to: '/admin/providers', label: 'JSON Providers' },
   { to: '/admin/users', label: 'Sellers' },
   { to: '/admin/withdrawals', label: 'Withdrawals' },
   { to: '/admin/payouts', label: 'Payouts' },
@@ -81,7 +79,7 @@ function Routed() {
 
       <Route path="/admin" element={<AdminRoute><Shell><AdminOverview /></Shell></AdminRoute>} />
       <Route path="/admin/files" element={<AdminRoute><Shell><AdminSellerFiles /></Shell></AdminRoute>} />
-      <Route path="/admin/providers" element={<AdminRoute><Shell><AdminProviders /></Shell></AdminRoute>} />
+
       <Route path="/admin/users" element={<AdminRoute><Shell><AdminUsers /></Shell></AdminRoute>} />
       <Route path="/admin/withdrawals" element={<AdminRoute><Shell><AdminWithdrawals /></Shell></AdminRoute>} />
       <Route path="/admin/payouts" element={<AdminRoute><Shell><AdminPayouts /></Shell></AdminRoute>} />

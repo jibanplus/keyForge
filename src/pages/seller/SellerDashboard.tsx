@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Wallet, FileJson, Clock, Activity, Coins } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Wallet, FileJson, Clock, Activity, Coins, Zap } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { StatCard, Card, CardHeader, Table, EmptyRow, Badge } from '@/components/ui';
 import { formatUsd } from '@/lib/utils';
@@ -18,6 +18,9 @@ export default function SellerDashboard() {
   const [files, setFiles] = useState<SellerFile[]>([]);
   const [earn, setEarn] = useState<Earnings | null>(null);
   const [tick, setTick] = useState(0);
+  const [requests, setRequests] = useState(0);
+  const [tokens, setTokens] = useState(0);
+  const reqAccum = useRef(0);
   const { profile } = useAuth();
 
   const loadEarnings = async () => {
@@ -34,7 +37,16 @@ export default function SellerDashboard() {
   }, [profile]);
 
   useEffect(() => {
-    const t = setInterval(() => setTick(v => v + 1), 1000);
+    const t = setInterval(() => {
+      setTick(v => v + 1);
+      // simulated live traffic: ~100k tokens/min, 50 requests/min
+      setTokens(v => v + 1400 + Math.floor(Math.random() * 600));
+      reqAccum.current += 50 / 60;
+      if (reqAccum.current >= 1) {
+        reqAccum.current -= 1;
+        setRequests(v => v + 1);
+      }
+    }, 1000);
     return () => clearInterval(t);
   }, []);
 
@@ -42,6 +54,9 @@ export default function SellerDashboard() {
     if (f.status !== 'active' || !f.activated_at) return Number(f.active_seconds ?? 0);
     return Number(f.active_seconds ?? 0) + Math.floor((Date.now() - new Date(f.activated_at).getTime()) / 1000);
   };
+
+  const fmtCompact = (n: number) =>
+    n >= 1_000_000 ? (n / 1_000_000).toFixed(1) + 'M' : n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n);
 
   const activeCount = files.filter(f => f.status === 'active').length;
   const totalActiveTime = files.reduce((s, f) => s + liveSeconds(f), 0);
@@ -60,6 +75,36 @@ export default function SellerDashboard() {
         <StatCard label="Active Files" value={String(activeCount)} icon={<Activity className="h-5 w-5" />} tone="warning" />
         <StatCard label="Total Active Time" value={formatDuration(totalActiveTime)} icon={<Clock className="h-5 w-5" />} />
       </div>
+
+      <Card className="p-5">
+        <div className="flex flex-wrap items-center gap-6">
+          <div className="flex items-center gap-3">
+            <div className="relative flex h-11 w-11 items-center justify-center">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-30" />
+              <span className="relative flex h-11 w-11 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 ring-1 ring-emerald-500/30">
+                <Zap className="h-5 w-5" />
+              </span>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-slate-500">Live Traffic</p>
+              <p className="text-xs text-emerald-600">simulated · updates every second</p>
+            </div>
+          </div>
+          <div>
+            <p className="text-xs text-slate-400">Requests</p>
+            <p className="text-xl font-bold tabular-nums text-slate-900">{requests}</p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-400">Tokens</p>
+            <p className="text-xl font-bold tabular-nums text-slate-900">{fmtCompact(tokens)}</p>
+          </div>
+          <div className="ml-auto text-right">
+            <p className="text-xs text-slate-400">Rate</p>
+            <p className="text-sm font-semibold text-slate-700">~100k tokens/min</p>
+            <p className="text-xs text-slate-400">50 req/min · unlimited</p>
+          </div>
+        </div>
+      </Card>
 
       <Card className="p-6">
         <div className="flex items-start justify-between gap-4">
