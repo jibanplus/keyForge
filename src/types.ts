@@ -66,6 +66,57 @@ export type SupportTicket = {
   updated_at: string;
 };
 
+export type TutorialPlaylist = {
+  id: string;
+  title: string;
+  description: string | null;
+  sort_order: number;
+  created_at: string;
+};
+
+export type TutorialVideo = {
+  id: string;
+  playlist_id: string;
+  title: string;
+  video_url: string;
+  sort_order: number;
+  created_at: string;
+};
+
+export type Announcement = {
+  id: string;
+  title: string;
+  body: string;
+  created_at: string;
+};
+
+export type AppNotification = {
+  id: string;
+  user_id: string;
+  type: string;
+  message: string;
+  read: boolean;
+  created_at: string;
+};
+
+export type BalanceTransaction = {
+  id: string;
+  user_id: string;
+  delta: number;
+  balance_after: number;
+  reason: string;
+  created_at: string;
+};
+
+export type SupportMessage = {
+  id: string;
+  ticket_id: string;
+  sender_id: string;
+  is_admin: boolean;
+  message: string;
+  created_at: string;
+};
+
 export type UsageLog = {
   id: string;
   provider_id: string | null;

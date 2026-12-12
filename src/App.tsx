@@ -13,7 +13,11 @@ import SellerFiles from '@/pages/seller/SellerFiles';
 import SellerGcpConnect from '@/pages/seller/SellerGcpConnect';
 import SellerWithdraw from '@/pages/seller/SellerWithdraw';
 import SellerSupport from '@/pages/seller/SellerSupport';
+import SellerTutorial from '@/pages/seller/SellerTutorial';
+import SellerHistory from '@/pages/seller/SellerHistory';
 import AdminSupport from '@/pages/admin/AdminSupport';
+import AdminTutorial from '@/pages/admin/AdminTutorial';
+import AdminUpdates from '@/pages/admin/AdminUpdates';
 import type { ReactNode } from 'react';
 
 const adminNav = [
@@ -23,6 +27,8 @@ const adminNav = [
   { to: '/admin/withdrawals', label: 'Withdrawals' },
   { to: '/admin/payouts', label: 'Payouts' },
   { to: '/admin/support', label: 'Support' },
+  { to: '/admin/tutorial', label: 'Tutorial' },
+  { to: '/admin/updates', label: 'Updates' },
 ];
 
 const sellerNav = [
@@ -31,6 +37,8 @@ const sellerNav = [
   { to: '/gcp', label: 'Connect GCP' },
   { to: '/withdraw', label: 'Withdraw' },
   { to: '/support', label: 'Support' },
+  { to: '/tutorial', label: 'Tutorial' },
+  { to: '/history', label: 'History' },
 ];
 
 function Shell({ children }: { children: ReactNode }) {
@@ -84,12 +92,16 @@ function Routed() {
       <Route path="/admin/withdrawals" element={<AdminRoute><Shell><AdminWithdrawals /></Shell></AdminRoute>} />
       <Route path="/admin/payouts" element={<AdminRoute><Shell><AdminPayouts /></Shell></AdminRoute>} />
       <Route path="/admin/support" element={<AdminRoute><Shell><AdminSupport /></Shell></AdminRoute>} />
+      <Route path="/admin/tutorial" element={<AdminRoute><Shell><AdminTutorial /></Shell></AdminRoute>} />
+      <Route path="/admin/updates" element={<AdminRoute><Shell><AdminUpdates /></Shell></AdminRoute>} />
 
       <Route path="/dashboard" element={<SellerRoute><Shell><SellerDashboard /></Shell></SellerRoute>} />
       <Route path="/files" element={<SellerRoute><Shell><SellerFiles /></Shell></SellerRoute>} />
       <Route path="/gcp" element={<SellerRoute><Shell><SellerGcpConnect /></Shell></SellerRoute>} />
       <Route path="/withdraw" element={<SellerRoute><Shell><SellerWithdraw /></Shell></SellerRoute>} />
       <Route path="/support" element={<SellerRoute><Shell><SellerSupport /></Shell></SellerRoute>} />
+      <Route path="/tutorial" element={<SellerRoute><Shell><SellerTutorial /></Shell></SellerRoute>} />
+      <Route path="/history" element={<SellerRoute><Shell><SellerHistory /></Shell></SellerRoute>} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

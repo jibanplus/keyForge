@@ -1,14 +1,18 @@
-import { useEffect, useState } from 'react';
-import { LifeBuoy, Send } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Send, Inbox, ArrowLeft } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { Card, CardHeader, Button, Badge, Table, EmptyRow, Textarea } from '@/components/ui';
-import type { SupportTicket } from '@/types';
+import { Card, CardHeader, Button, Badge, Table, EmptyRow } from '@/components/ui';
+import { useAuth } from '@/contexts/AuthContext';
+import type { SupportTicket, SupportMessage } from '@/types';
 
 export default function AdminSupport() {
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
-  const [replyFor, setReplyFor] = useState<string | null>(null);
-  const [replyText, setReplyText] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [active, setActive] = useState<SupportTicket | null>(null);
+  const [messages, setMessages] = useState<SupportMessage[]>([]);
+  const [reply, setReply] = useState('');
+  const [sending, setSending] = useState(false);
+  const { session } = useAuth();
+  const bottomRef = useRef<HTMLDivElement>(null);
 
   const load = async () => {
     const { data } = await supabase
@@ -18,71 +22,96 @@ export default function AdminSupport() {
     setTickets(data ?? []);
   };
 
-  useEffect(() => { load(); }, []);
+  const loadMessages = async (t: SupportTicket) => {
+    const { data } = await supabase
+      .from('support_messages')
+      .select('*')
+      .eq('ticket_id', t.id)
+      .order('created_at', { ascending: true });
+    setMessages(data ?? []);
+  };
 
-  const reply = async (t: SupportTicket) => {
-    if (!replyText.trim()) { alert('Write a reply first'); return; }
-    setSaving(true);
-    const { error } = await supabase
-      .from('support_tickets')
-      .update({ admin_reply: replyText.trim(), status: 'answered', updated_at: new Date().toISOString() })
-      .eq('id', t.id);
-    setSaving(false);
-    if (error) { alert('Could not save the reply. Please try again.'); return; }
-    setReplyFor(null);
-    setReplyText('');
+  useEffect(() => { load(); }, []);
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
+
+  const openTicket = (t: SupportTicket) => { setActive(t); loadMessages(t); };
+
+  const sendReply = async () => {
+    if (!reply.trim() || !active || !session) return;
+    setSending(true);
+    await supabase.from('support_messages').insert({ ticket_id: active.id, sender_id: session.user.id, is_admin: true, message: reply.trim() });
+    setSending(false);
+    setReply('');
+    loadMessages(active);
     load();
   };
 
-  const setStatus = async (t: SupportTicket, status: SupportTicket['status']) => {
-    await supabase.from('support_tickets').update({ status, updated_at: new Date().toISOString() }).eq('id', t.id);
+  const setStatus = async (status: SupportTicket['status']) => {
+    if (!active) return;
+    await supabase.from('support_tickets').update({ status, updated_at: new Date().toISOString() }).eq('id', active.id);
+    setActive({ ...active, status });
     load();
   };
 
   const tone = (s: SupportTicket['status']) => (s === 'answered' ? 'green' : s === 'closed' ? 'slate' : 'amber');
 
+  if (active) {
+    return (
+      <Card>
+        <CardHeader
+          title={active.subject}
+          subtitle={(active.email ?? '') + ' · ' + active.category}
+          action={
+            <div className="flex items-center gap-2">
+              <Badge tone={tone(active.status)}>{active.status}</Badge>
+              {active.status !== 'closed'
+                ? <Button variant="secondary" className="!px-3 !py-1.5" onClick={() => setStatus('closed')}>Close</Button>
+                : <Button variant="secondary" className="!px-3 !py-1.5" onClick={() => setStatus('open')}>Reopen</Button>}
+              <Button variant="secondary" className="!px-3 !py-1.5" onClick={() => { setActive(null); setMessages([]); }}><ArrowLeft className="h-4 w-4" /> Back</Button>
+            </div>
+          }
+        />
+        <div className="max-h-[55vh] space-y-3 overflow-y-auto px-6 py-4">
+          {messages.map(m => (
+            <div key={m.id} className={'flex ' + (m.is_admin ? 'justify-end' : 'justify-start')}>
+              <div className={'max-w-[75%] rounded-2xl px-4 py-2.5 text-sm ' + (m.is_admin ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-800')}>
+                {!m.is_admin && <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Seller</p>}
+                <p className="whitespace-pre-wrap">{m.message}</p>
+                <p className={'mt-1 text-[10px] ' + (m.is_admin ? 'text-emerald-100' : 'text-slate-400')}>{new Date(m.created_at).toLocaleTimeString()}</p>
+              </div>
+            </div>
+          ))}
+          <div ref={bottomRef} />
+        </div>
+        {active.status !== 'closed' && (
+          <div className="flex gap-2 border-t border-slate-100 px-6 py-4">
+            <input
+              value={reply}
+              onChange={e => setReply(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendReply(); } }}
+              placeholder="Type your reply..."
+              className="flex-1 rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+            />
+            <Button onClick={sendReply} loading={sending}><Send className="h-4 w-4" /></Button>
+          </div>
+        )}
+      </Card>
+    );
+  }
+
   return (
     <Card>
-      <CardHeader title="Support Requests" subtitle="Reply to seller help requests — payment, account and withdrawal issues" />
-      <Table head={['From', 'Subject', 'Category', 'Message', 'Status', 'Reply', 'Actions']}>
-        {tickets.length === 0 && <EmptyRow colSpan={7} text="No support requests yet" />}
+      <CardHeader title="Support Requests" subtitle="Click a ticket to open the conversation" />
+      <Table head={['From', 'Subject', 'Category', 'Status', 'Updated', '']}>
+        {tickets.length === 0 && <EmptyRow colSpan={6} text="No support requests yet" />}
         {tickets.map(t => (
-          <tr key={t.id} className="text-slate-700 align-top">
+          <tr key={t.id} className="cursor-pointer text-slate-700 transition hover:bg-slate-50" onClick={() => openTicket(t)}>
             <td className="px-6 py-3 font-mono text-xs text-slate-500">{t.email ?? t.user_id.slice(0, 8)}</td>
             <td className="px-6 py-3 font-medium text-slate-900">{t.subject}</td>
             <td className="px-6 py-3 text-sm">{t.category}</td>
-            <td className="max-w-xs px-6 py-3 text-sm text-slate-600">
-              <span className="whitespace-pre-wrap">{t.message}</span>
-              <div className="mt-1 text-xs text-slate-400">{new Date(t.created_at).toLocaleString()}</div>
-            </td>
             <td className="px-6 py-3"><Badge tone={tone(t.status)}>{t.status}</Badge></td>
-            <td className="max-w-xs px-6 py-3 text-sm">
-              {replyFor === t.id ? (
-                <div className="space-y-2">
-                  <Textarea label="Reply" rows={3} value={replyText} onChange={e => setReplyText(e.target.value)} placeholder="Write your reply..." />
-                  <div className="flex gap-2">
-                    <Button className="!px-3 !py-1.5" loading={saving} onClick={() => reply(t)}><Send className="h-4 w-4" /> Send</Button>
-                    <Button variant="secondary" className="!px-3 !py-1.5" onClick={() => { setReplyFor(null); setReplyText(''); }}>Cancel</Button>
-                  </div>
-                </div>
-              ) : (
-                <span className="whitespace-pre-wrap text-slate-600">{t.admin_reply ?? <span className="text-slate-400">—</span>}</span>
-              )}
-            </td>
-            <td className="px-6 py-3">
-              <div className="flex gap-2">
-                {replyFor !== t.id && t.status !== 'closed' && (
-                  <Button variant="secondary" className="!px-3 !py-1.5" onClick={() => { setReplyFor(t.id); setReplyText(t.admin_reply ?? ''); }}>
-                    <LifeBuoy className="h-4 w-4" /> {t.admin_reply ? 'Edit reply' : 'Reply'}
-                  </Button>
-                )}
-                {t.status !== 'closed' ? (
-                  <Button variant="secondary" className="!px-3 !py-1.5" onClick={() => setStatus(t, 'closed')}>Close</Button>
-                ) : (
-                  <Button variant="secondary" className="!px-3 !py-1.5" onClick={() => setStatus(t, 'open')}>Reopen</Button>
-                )}
-              </div>
-            </td>
+            <td className="px-6 py-3 text-sm text-slate-500">{new Date(t.updated_at).toLocaleString()}</td>
+            <td className="px-6 py-3 text-right"><Inbox className="ml-auto h-4 w-4 text-emerald-600" /></td>
           </tr>
         ))}
       </Table>

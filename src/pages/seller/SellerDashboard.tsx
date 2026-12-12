@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Wallet, FileJson, Clock, Activity, Coins, Zap } from 'lucide-react';
+import { Wallet, FileJson, Clock, Activity, Coins, Zap, Megaphone } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { StatCard, Card, CardHeader, Table, EmptyRow, Badge } from '@/components/ui';
 import { formatUsd } from '@/lib/utils';
 import { formatDuration } from '@/lib/time';
 import { useAuth } from '@/contexts/AuthContext';
-import type { SellerFile } from '@/types';
+import type { SellerFile, Announcement } from '@/types';
 
 type Earnings = {
   usage_usd: number;
@@ -20,6 +20,7 @@ export default function SellerDashboard() {
   const [tick, setTick] = useState(0);
   const [requests, setRequests] = useState(0);
   const [tokens, setTokens] = useState(0);
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const reqAccum = useRef(0);
   const { profile } = useAuth();
 
@@ -34,6 +35,8 @@ export default function SellerDashboard() {
     supabase.from('seller_files').select('*').eq('seller_id', profile.id)
       .then(({ data }) => setFiles(data ?? []));
     loadEarnings();
+    supabase.from('announcements').select('*').order('created_at', { ascending: false }).limit(5)
+      .then(({ data }) => setAnnouncements(data ?? []));
   }, [profile]);
 
   useEffect(() => {
@@ -69,6 +72,24 @@ export default function SellerDashboard() {
 
   return (
     <div className="space-y-6">
+      {announcements.length > 0 && (
+        <Card className="border-sky-200 bg-sky-50/50 p-5">
+          <div className="flex items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-sky-600">
+              <Megaphone className="h-4 w-4" />
+            </div>
+            <div className="min-w-0 flex-1 space-y-2">
+              {announcements.map(a => (
+                <div key={a.id}>
+                  <p className="text-sm font-semibold text-slate-900">{a.title}</p>
+                  <p className="whitespace-pre-wrap text-sm text-slate-600">{a.body}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Card>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Wallet Balance" value={formatUsd(profile?.balance_usd)} icon={<Wallet className="h-5 w-5" />} tone="success" />
         <StatCard label="JSON Files" value={String(files.length)} icon={<FileJson className="h-5 w-5" />} />
