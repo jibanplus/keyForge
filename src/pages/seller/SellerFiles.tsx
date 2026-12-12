@@ -115,11 +115,11 @@ export default function SellerFiles() {
       <Table head={['File', 'Status', 'Active Time', 'Usage', 'Uploaded', '']}>
         {files.length === 0 && <EmptyRow colSpan={6} text="No files yet — upload your first credential JSON" />}
         {files.map(f => (
-          <tr key={f.id} className="text-slate-700">
+          <tr key={f.id} className="text-slate-300">
             <td className="px-6 py-3">
               <div className="flex items-center gap-2">
                 <FileJson className="h-4 w-4 text-slate-400" />
-                <span className="font-medium text-slate-900">{f.name}</span>
+                <span className="font-medium text-slate-100">{f.name}</span>
               </div>
             </td>
             <td className="px-6 py-3"><Badge tone={tone(f.status)}>{f.status}</Badge></td>
@@ -130,9 +130,9 @@ export default function SellerFiles() {
               </span>
             </td>
             <td className="px-6 py-3">
-              <span className="font-mono text-xs text-slate-600">{formatUsd(Number(f.usage_usd ?? 0))}</span>
+              <span className="font-mono text-xs text-slate-400">{formatUsd(Number(f.usage_usd ?? 0))}</span>
             </td>
-            <td className="px-6 py-3 text-sm text-slate-500">{new Date(f.created_at).toLocaleDateString()}</td>
+            <td className="px-6 py-3 text-sm text-slate-400">{new Date(f.created_at).toLocaleDateString()}</td>
             <td className="px-6 py-3 text-right">
               <div className="inline-flex gap-1.5">
                 <Button variant="secondary" className="!px-3 !py-1.5" title="Download JSON" onClick={() => download(f)}><Download className="h-4 w-4" /></Button>
@@ -148,16 +148,16 @@ export default function SellerFiles() {
 
       {replaceFor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/50" onClick={() => setReplaceFor(null)} />
-          <div className="relative w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
-            <h3 className="mb-1 text-lg font-semibold text-slate-900">Replace JSON — {replaceFor.name}</h3>
-            <p className="mb-4 text-sm text-slate-500">Upload a new credential JSON for this file. Status resets to pending for admin review.</p>
+          <div className="absolute inset-0 bg-slate-950/70" onClick={() => setReplaceFor(null)} />
+          <div className="relative w-full max-w-lg rounded-xl bg-slate-900 p-6 shadow-xl">
+            <h3 className="mb-1 text-lg font-semibold text-slate-100">Replace JSON — {replaceFor.name}</h3>
+            <p className="mb-4 text-sm text-slate-400">Upload a new credential JSON for this file. Status resets to pending for admin review.</p>
             <div className="space-y-4">
               <label className="block">
-                <span className="mb-1.5 block text-sm font-medium text-slate-700">Choose a .json file</span>
-                <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center transition hover:border-emerald-400 hover:bg-emerald-50/40">
+                <span className="mb-1.5 block text-sm font-medium text-slate-300">Choose a .json file</span>
+                <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-slate-700 bg-slate-800 px-4 py-6 text-center transition hover:border-emerald-400 hover:bg-emerald-500/10">
                   <CloudUpload className="h-6 w-6 text-slate-400" />
-                  <span className="text-sm font-medium text-slate-600">{replaceJson ? 'JSON loaded — pick another to replace' : 'Choose a .json file or drag it here'}</span>
+                  <span className="text-sm font-medium text-slate-400">{replaceJson ? 'JSON loaded — pick another to replace' : 'Choose a .json file or drag it here'}</span>
                   <input type="file" accept=".json,application/json" className="hidden" onChange={async e => {
                     const f = e.target.files?.[0];
                     if (!f) return;
@@ -178,13 +178,13 @@ export default function SellerFiles() {
 
       {showAdd && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/50" onClick={() => setShowAdd(false)} />
-          <div className="relative w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
-            <h3 className="mb-4 text-lg font-semibold text-slate-900">Upload JSON File</h3>
+          <div className="absolute inset-0 bg-slate-950/70" onClick={() => setShowAdd(false)} />
+          <div className="relative w-full max-w-lg rounded-xl bg-slate-900 p-6 shadow-xl">
+            <h3 className="mb-4 text-lg font-semibold text-slate-100">Upload JSON File</h3>
             <div className="space-y-4">
               <Input label="File Name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. My GCP Key 01" />
               <label className="block">
-                <span className="mb-1.5 block text-sm font-medium text-slate-700">Upload credential JSON file</span>
+                <span className="mb-1.5 block text-sm font-medium text-slate-300">Upload credential JSON file</span>
                 <label
                   onDragOver={e => e.preventDefault()}
                   onDrop={async e => {
@@ -192,10 +192,10 @@ export default function SellerFiles() {
                     const f = e.dataTransfer.files?.[0];
                     if (f) await readFile(f);
                   }}
-                  className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center transition hover:border-emerald-400 hover:bg-emerald-50/40"
+                  className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-slate-700 bg-slate-800 px-4 py-6 text-center transition hover:border-emerald-400 hover:bg-emerald-500/10"
                 >
                   <CloudUpload className="h-6 w-6 text-slate-400" />
-                  <span className="text-sm font-medium text-slate-600">Choose a .json file or drag it here</span>
+                  <span className="text-sm font-medium text-slate-400">Choose a .json file or drag it here</span>
                   <span className="text-xs text-slate-400">Unlimited uploads. The admin activates your file after review.</span>
                   <input type="file" accept=".json,application/json" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) readFile(f); }} />
                 </label>

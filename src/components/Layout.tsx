@@ -56,21 +56,21 @@ export default function Layout({ children, nav }: { children: ReactNode; nav: { 
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur">
+    <div className="min-h-screen">
+      <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600">
               <KeySquare className="h-4 w-4 text-white" />
             </div>
-            <span className="text-lg font-bold tracking-tight text-slate-900">KeyForge</span>
+            <span className="text-lg font-bold tracking-tight text-slate-100">KeyForge</span>
           </div>
 
           <div className="flex items-center gap-4">
             <div className="relative" ref={bellRef}>
               <button
                 onClick={() => setShowBell(v => !v)}
-                className="relative rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+                className="relative rounded-lg p-2 text-slate-400 transition hover:bg-slate-800 hover:text-slate-200"
                 title="Notifications"
               >
                 <Bell className="h-5 w-5" />
@@ -81,11 +81,11 @@ export default function Layout({ children, nav }: { children: ReactNode; nav: { 
                 )}
               </button>
               {showBell && (
-                <div className="absolute right-0 top-11 w-80 rounded-xl border border-slate-200 bg-white shadow-xl">
-                  <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
-                    <span className="text-sm font-semibold text-slate-900">Notifications</span>
+                <div className="absolute right-0 top-11 w-80 rounded-xl border border-slate-800 bg-slate-900 shadow-2xl">
+                  <div className="flex items-center justify-between border-b border-slate-800 px-4 py-2.5">
+                    <span className="text-sm font-semibold text-slate-100">Notifications</span>
                     {unread > 0 && (
-                      <button onClick={markAllRead} className="inline-flex items-center gap-1 text-xs text-emerald-600 hover:text-emerald-700">
+                      <button onClick={markAllRead} className="inline-flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300">
                         <CheckCheck className="h-3.5 w-3.5" /> Mark all read
                       </button>
                     )}
@@ -96,11 +96,11 @@ export default function Layout({ children, nav }: { children: ReactNode; nav: { 
                       <button
                         key={n.id}
                         onClick={() => clickNotif(n)}
-                        className={'flex w-full gap-3 px-4 py-3 text-left transition hover:bg-slate-50 ' + (n.read ? 'opacity-60' : '')}
+                        className={'flex w-full gap-3 px-4 py-3 text-left transition hover:bg-slate-800/60 ' + (n.read ? 'opacity-50' : '')}
                       >
-                        <span className={'mt-1.5 h-2 w-2 shrink-0 rounded-full ' + (n.read ? 'bg-slate-200' : 'bg-emerald-500')} />
+                        <span className={'mt-1.5 h-2 w-2 shrink-0 rounded-full ' + (n.read ? 'bg-slate-600' : 'bg-emerald-500')} />
                         <span>
-                          <span className="block text-sm text-slate-700">{n.message}</span>
+                          <span className="block text-sm text-slate-200">{n.message}</span>
                           <span className="mt-0.5 block text-[11px] text-slate-400">{new Date(n.created_at).toLocaleString()}</span>
                         </span>
                       </button>
@@ -109,10 +109,10 @@ export default function Layout({ children, nav }: { children: ReactNode; nav: { 
                 </div>
               )}
             </div>
-            <span className="hidden text-sm text-slate-500 sm:block">{profile?.email}</span>
+            <span className="hidden text-sm text-slate-400 sm:block">{profile?.email}</span>
             <button
               onClick={async () => { await signOut(); navigate('/'); }}
-              className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-600 transition hover:bg-slate-100"
+              className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-400 transition hover:bg-slate-800 hover:text-slate-200"
             >
               <LogOut className="h-4 w-4" /> Sign out
             </button>
@@ -127,7 +127,7 @@ export default function Layout({ children, nav }: { children: ReactNode; nav: { 
               onClick={() => setOpen(false)}
               className={({ isActive }) =>
                 'whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition ' +
-                (isActive ? 'bg-emerald-50 text-emerald-700' : 'text-slate-600 hover:bg-slate-100')
+                (isActive ? 'bg-emerald-500/10 text-emerald-300 ring-1 ring-inset ring-emerald-500/20' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200')
               }
             >
               {item.label}

@@ -98,12 +98,12 @@ export default function SellerGcpConnect() {
     <div className="space-y-6">
       <Card className="p-6">
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-sky-50 text-sky-600">
+          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-sky-500/10 text-sky-400">
             <Cloud className="h-5 w-5" />
           </div>
           <div className="flex-1">
-            <h3 className="font-semibold text-slate-900">Connect your Google Cloud project</h3>
-            <p className="mt-1 text-sm text-slate-500">
+            <h3 className="font-semibold text-slate-100">Connect your Google Cloud project</h3>
+            <p className="mt-1 text-sm text-slate-400">
               Everything is automatic: enter your project ID, copy the one script, paste it in Cloud Shell and press Enter.
               The service account, roles and JSON key are all created for you — the key goes straight to KeyForge, never through your hands.
               Connect as many projects as you like.
@@ -125,8 +125,8 @@ export default function SellerGcpConnect() {
         <Table head={['Project', 'Status', 'Script', 'Actions']}>
           {rows.length === 0 && <EmptyRow colSpan={4} text="No projects yet — register one above" />}
           {rows.map(c => (
-            <tr key={c.id} className="text-slate-700 align-top">
-              <td className="px-6 py-3 font-mono text-xs font-medium text-slate-900">{c.project_id}</td>
+            <tr key={c.id} className="text-slate-300 align-top">
+              <td className="px-6 py-3 font-mono text-xs font-medium text-slate-100">{c.project_id}</td>
               <td className="px-6 py-3">
                 <Badge tone={c.status === 'connected' ? 'green' : 'amber'}>
                   {c.status === 'connected' ? 'connected — key sent' : 'waiting for script'}
@@ -135,8 +135,8 @@ export default function SellerGcpConnect() {
               <td className="max-w-xl px-6 py-3">
                 {c.status !== 'connected' ? (
                   <div className="space-y-2">
-                    <button onClick={() => copy(buildScript(c), 'scr-' + c.id)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50">
-                      {copied === 'scr-' + c.id ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+                    <button onClick={() => copy(buildScript(c), 'scr-' + c.id)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 transition hover:bg-slate-800">
+                      {copied === 'scr-' + c.id ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
                       {copied === 'scr-' + c.id ? 'Copied!' : 'Copy script'}
                     </button>
                     <p className="text-xs text-slate-400">
@@ -163,11 +163,11 @@ export default function SellerGcpConnect() {
 
       <Card className="p-6">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-800 text-slate-400">
             <KeyRound className="h-5 w-5" />
           </div>
-          <div className="text-sm text-slate-600">
-            <p className="font-medium text-slate-900">What happens automatically</p>
+          <div className="text-sm text-slate-400">
+            <p className="font-medium text-slate-100">What happens automatically</p>
             <ul className="mt-2 list-disc space-y-1 pl-4">
               <li>One service account "KeyForge Service Account" is created in your project</li>
               <li>Roles assigned: Service Usage Consumer, Service Account User, Vertex AI User</li>

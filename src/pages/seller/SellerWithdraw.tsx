@@ -48,16 +48,16 @@ export default function SellerWithdraw() {
     <div className="grid gap-6 lg:grid-cols-2">
       <Card className="p-6">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-400">
             <Wallet className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-sm text-slate-500">Wallet Balance</p>
-            <p className="text-2xl font-bold text-slate-900">{formatUsd(profile?.balance_usd)}</p>
+            <p className="text-sm text-slate-400">Wallet Balance</p>
+            <p className="text-2xl font-bold text-slate-100">{formatUsd(profile?.balance_usd)}</p>
           </div>
         </div>
 
-        <div className="mt-6 rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-800">
+        <div className="mt-6 rounded-lg border border-sky-500/30 bg-sky-500/10 p-4 text-sm text-sky-200">
           <p className="font-medium">BEP20 withdrawal</p>
           <p className="mt-1">Enter your BEP20 (BSC) wallet address. The admin sends the payment and marks your request approved. If rejected, the amount returns to your wallet.</p>
         </div>
@@ -74,8 +74,8 @@ export default function SellerWithdraw() {
         <Table head={['Amount', 'Wallet', 'Status', 'Date']}>
           {rows.length === 0 && <EmptyRow colSpan={4} text="No withdrawal requests yet" />}
           {rows.map(w => (
-            <tr key={w.id} className="text-slate-700">
-              <td className="px-6 py-3 font-semibold text-slate-900">{formatUsd(w.amount_usd)}</td>
+            <tr key={w.id} className="text-slate-300">
+              <td className="px-6 py-3 font-semibold text-slate-100">{formatUsd(w.amount_usd)}</td>
               <td className="px-6 py-3 font-mono text-xs">{w.wallet_address.slice(0, 10)}...{w.wallet_address.slice(-6)}</td>
               <td className="px-6 py-3">
                 <Badge tone={w.status === 'approved' ? 'green' : w.status === 'pending' ? 'amber' : 'red'}>

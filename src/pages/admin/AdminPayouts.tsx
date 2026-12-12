@@ -35,8 +35,8 @@ export default function AdminPayouts() {
         <Table head={['Provider Account', 'Owner', 'Real Cost (Payable)', 'Status']}>
           {providers.length === 0 && <EmptyRow colSpan={4} text="No providers yet" />}
           {providers.map(p => (
-            <tr key={p.id} className="text-slate-700">
-              <td className="px-6 py-3 font-medium text-slate-900">{p.name}</td>
+            <tr key={p.id} className="text-slate-300">
+              <td className="px-6 py-3 font-medium text-slate-100">{p.name}</td>
               <td className="px-6 py-3">{p.owner_name}</td>
               <td className="px-6 py-3 font-semibold">{formatUsd(payableByProvider.get(p.id) ?? 0)}</td>
               <td className="px-6 py-3">{p.status}</td>

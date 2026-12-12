@@ -59,10 +59,10 @@ export default function AdminTutorial() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600"><GraduationCap className="h-5 w-5" /></div>
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-400"><GraduationCap className="h-5 w-5" /></div>
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">Tutorial Manager</h2>
-            <p className="text-sm text-slate-500">Playlists and videos sellers see on the Tutorial page</p>
+            <h2 className="text-lg font-semibold text-slate-100">Tutorial Manager</h2>
+            <p className="text-sm text-slate-400">Playlists and videos sellers see on the Tutorial page</p>
           </div>
         </div>
         <div className="flex gap-2">
@@ -83,10 +83,10 @@ export default function AdminTutorial() {
           <Table head={['Video', 'URL', 'Added', '']}>
             {videos.filter(v => v.playlist_id === p.id).length === 0 && <EmptyRow colSpan={4} text="No videos in this playlist" />}
             {videos.filter(v => v.playlist_id === p.id).map(v => (
-              <tr key={v.id} className="text-slate-700">
-                <td className="px-6 py-3 font-medium text-slate-900">{v.title}</td>
-                <td className="max-w-xs truncate px-6 py-3 font-mono text-xs text-slate-500">{v.video_url}</td>
-                <td className="px-6 py-3 text-sm text-slate-500">{new Date(v.created_at).toLocaleDateString()}</td>
+              <tr key={v.id} className="text-slate-300">
+                <td className="px-6 py-3 font-medium text-slate-100">{v.title}</td>
+                <td className="max-w-xs truncate px-6 py-3 font-mono text-xs text-slate-400">{v.video_url}</td>
+                <td className="px-6 py-3 text-sm text-slate-400">{new Date(v.created_at).toLocaleDateString()}</td>
                 <td className="px-6 py-3 text-right">
                   <Button variant="danger" className="!px-3 !py-1.5" onClick={() => removeVideo(v)}><Trash2 className="h-4 w-4" /></Button>
                 </td>
@@ -114,8 +114,8 @@ export default function AdminTutorial() {
         <Modal title="Add Video" onClose={() => setShowVideo(false)}>
           <div className="space-y-4">
             <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-slate-700">Playlist</span>
-              <select value={vForm.playlist_id} onChange={e => setVForm({ ...vForm, playlist_id: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500">
+              <span className="mb-1.5 block text-sm font-medium text-slate-300">Playlist</span>
+              <select value={vForm.playlist_id} onChange={e => setVForm({ ...vForm, playlist_id: e.target.value })} className="w-full rounded-lg border border-slate-700 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500">
                 {playlists.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
               </select>
             </label>

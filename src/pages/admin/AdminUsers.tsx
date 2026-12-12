@@ -55,11 +55,11 @@ export default function AdminUsers() {
       <Table head={['Email', 'Role', 'Balance', 'Status', 'Joined', 'Actions']}>
         {users.length === 0 && <EmptyRow colSpan={6} text="No sellers yet" />}
         {users.map(u => (
-          <tr key={u.id} className="text-slate-700">
-            <td className="px-6 py-3 font-medium text-slate-900">{u.email}</td>
+          <tr key={u.id} className="text-slate-300">
+            <td className="px-6 py-3 font-medium text-slate-100">{u.email}</td>
             <td className="px-6 py-3"><Badge tone={u.role === 'admin' ? 'blue' : 'slate'}>{u.role === 'seller' ? 'seller' : u.role}</Badge></td>
             <td className="px-6 py-3">
-              <button onClick={() => adjustBalance(u)} className="underline decoration-dotted underline-offset-4 transition hover:text-emerald-600" title="Click to edit">
+              <button onClick={() => adjustBalance(u)} className="underline decoration-dotted underline-offset-4 transition hover:text-emerald-400" title="Click to edit">
                 {formatUsd(u.balance_usd)}
               </button>
             </td>

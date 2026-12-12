@@ -37,11 +37,11 @@ export default function AdminWithdrawals() {
         <Table head={['Seller', 'Amount', 'BEP20 Address', 'Date', 'Actions']}>
           {pending.length === 0 && <EmptyRow colSpan={5} text="No pending withdrawals" />}
           {pending.map(w => (
-            <tr key={w.id} className="text-slate-700">
-              <td className="px-6 py-3 font-mono text-xs text-slate-500">{w.profiles?.email ?? w.seller_id.slice(0, 8)}</td>
-              <td className="px-6 py-3 font-semibold text-slate-900">{formatUsd(w.amount_usd)}</td>
+            <tr key={w.id} className="text-slate-300">
+              <td className="px-6 py-3 font-mono text-xs text-slate-400">{w.profiles?.email ?? w.seller_id.slice(0, 8)}</td>
+              <td className="px-6 py-3 font-semibold text-slate-100">{formatUsd(w.amount_usd)}</td>
               <td className="px-6 py-3">
-                <button onClick={() => copy(w.wallet_address)} className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-600 transition hover:text-emerald-600" title="Copy address">
+                <button onClick={() => copy(w.wallet_address)} className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-400 transition hover:text-emerald-400" title="Copy address">
                   {w.wallet_address.slice(0, 12)}...{w.wallet_address.slice(-8)}
                   <Copy className="h-3 w-3" />
                 </button>
@@ -63,9 +63,9 @@ export default function AdminWithdrawals() {
         <Table head={['Seller', 'Amount', 'Address', 'Status', 'Date']}>
           {rows.filter(w => w.status !== 'pending').length === 0 && <EmptyRow colSpan={5} text="Nothing yet" />}
           {rows.filter(w => w.status !== 'pending').map(w => (
-            <tr key={w.id} className="text-slate-700">
-              <td className="px-6 py-3 font-mono text-xs text-slate-500">{w.profiles?.email ?? w.seller_id.slice(0, 8)}</td>
-              <td className="px-6 py-3 font-semibold text-slate-900">{formatUsd(w.amount_usd)}</td>
+            <tr key={w.id} className="text-slate-300">
+              <td className="px-6 py-3 font-mono text-xs text-slate-400">{w.profiles?.email ?? w.seller_id.slice(0, 8)}</td>
+              <td className="px-6 py-3 font-semibold text-slate-100">{formatUsd(w.amount_usd)}</td>
               <td className="px-6 py-3 font-mono text-xs">{w.wallet_address.slice(0, 12)}...</td>
               <td className="px-6 py-3"><Badge tone={w.status === 'approved' ? 'green' : 'red'}>{w.status}</Badge></td>
               <td className="px-6 py-3">{formatDate(w.processed_at ?? w.created_at)}</td>

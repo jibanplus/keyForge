@@ -25,17 +25,17 @@ export default function SellerHistory() {
         {rows.map(t => {
           const credit = Number(t.delta) > 0;
           return (
-            <tr key={t.id} className="text-slate-700">
+            <tr key={t.id} className="text-slate-300">
               <td className="px-6 py-3">
-                <span className={'inline-flex items-center gap-1.5 text-sm font-medium ' + (credit ? 'text-emerald-600' : 'text-rose-600')}>
+                <span className={'inline-flex items-center gap-1.5 text-sm font-medium ' + (credit ? 'text-emerald-400' : 'text-rose-400')}>
                   {credit ? <ArrowDownLeft className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}
                   {credit ? 'Credit' : 'Debit'}
                 </span>
               </td>
-              <td className="px-6 py-3 font-semibold text-slate-900">{credit ? '+' : ''}{formatUsd(Number(t.delta))}</td>
-              <td className="px-6 py-3 text-sm text-slate-500">{formatUsd(Number(t.balance_after))}</td>
+              <td className="px-6 py-3 font-semibold text-slate-100">{credit ? '+' : ''}{formatUsd(Number(t.delta))}</td>
+              <td className="px-6 py-3 text-sm text-slate-400">{formatUsd(Number(t.balance_after))}</td>
               <td className="px-6 py-3"><Badge tone="slate">{t.reason}</Badge></td>
-              <td className="px-6 py-3 text-sm text-slate-500">{formatDate(t.created_at)}</td>
+              <td className="px-6 py-3 text-sm text-slate-400">{formatDate(t.created_at)}</td>
             </tr>
           );
         })}

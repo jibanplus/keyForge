@@ -34,17 +34,17 @@ export default function SellerTutorial() {
           return (
             <Card key={p.id}>
               <CardHeader title={p.title} subtitle={p.description ?? undefined} />
-              <div className="divide-y divide-slate-50">
+              <div className="divide-y divide-slate-800">
                 {vids.map(v => (
                   <button
                     key={v.id}
                     onClick={() => setSelected(v)}
-                    className={'flex w-full items-center gap-3 px-6 py-3 text-left transition hover:bg-slate-50 ' + (selected?.id === v.id ? 'bg-emerald-50/60' : '')}
+                    className={'flex w-full items-center gap-3 px-6 py-3 text-left transition hover:bg-slate-800 ' + (selected?.id === v.id ? 'bg-emerald-500/15' : '')}
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-slate-400">
                       <Play className="h-3.5 w-3.5" />
                     </span>
-                    <span className="text-sm font-medium text-slate-800">{v.title}</span>
+                    <span className="text-sm font-medium text-slate-200">{v.title}</span>
                   </button>
                 ))}
               </div>
@@ -72,7 +72,7 @@ export default function SellerTutorial() {
               )}
               <div className="flex items-center justify-between px-6 py-4">
                 <div>
-                  <p className="font-semibold text-slate-900">{selected.title}</p>
+                  <p className="font-semibold text-slate-100">{selected.title}</p>
                   <p className="mt-0.5 text-xs text-slate-400">{playlists.find(p => p.id === selected.playlist_id)?.title}</p>
                 </div>
                 <Badge tone="blue"><GraduationCap className="mr-1 h-3 w-3" />Tutorial</Badge>

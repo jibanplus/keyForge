@@ -46,7 +46,7 @@ function Shell({ children }: { children: ReactNode }) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
+      <div className="flex min-h-screen items-center justify-center bg-slate-950">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
       </div>
     );
@@ -55,7 +55,7 @@ function Shell({ children }: { children: ReactNode }) {
   if (!session) return <Auth />;
   if (!profile) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
+      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">
         Setting up your account...
       </div>
     );

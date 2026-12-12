@@ -74,8 +74,8 @@ export default function AdminSupport() {
         <div className="max-h-[55vh] space-y-3 overflow-y-auto px-6 py-4">
           {messages.map(m => (
             <div key={m.id} className={'flex ' + (m.is_admin ? 'justify-end' : 'justify-start')}>
-              <div className={'max-w-[75%] rounded-2xl px-4 py-2.5 text-sm ' + (m.is_admin ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-800')}>
-                {!m.is_admin && <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Seller</p>}
+              <div className={'max-w-[75%] rounded-2xl px-4 py-2.5 text-sm ' + (m.is_admin ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-200')}>
+                {!m.is_admin && <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Seller</p>}
                 <p className="whitespace-pre-wrap">{m.message}</p>
                 <p className={'mt-1 text-[10px] ' + (m.is_admin ? 'text-emerald-100' : 'text-slate-400')}>{new Date(m.created_at).toLocaleTimeString()}</p>
               </div>
@@ -84,13 +84,13 @@ export default function AdminSupport() {
           <div ref={bottomRef} />
         </div>
         {active.status !== 'closed' && (
-          <div className="flex gap-2 border-t border-slate-100 px-6 py-4">
+          <div className="flex gap-2 border-t border-slate-800 px-6 py-4">
             <input
               value={reply}
               onChange={e => setReply(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendReply(); } }}
               placeholder="Type your reply..."
-              className="flex-1 rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+              className="flex-1 rounded-lg border border-slate-700 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30"
             />
             <Button onClick={sendReply} loading={sending}><Send className="h-4 w-4" /></Button>
           </div>
@@ -105,13 +105,13 @@ export default function AdminSupport() {
       <Table head={['From', 'Subject', 'Category', 'Status', 'Updated', '']}>
         {tickets.length === 0 && <EmptyRow colSpan={6} text="No support requests yet" />}
         {tickets.map(t => (
-          <tr key={t.id} className="cursor-pointer text-slate-700 transition hover:bg-slate-50" onClick={() => openTicket(t)}>
-            <td className="px-6 py-3 font-mono text-xs text-slate-500">{t.email ?? t.user_id.slice(0, 8)}</td>
-            <td className="px-6 py-3 font-medium text-slate-900">{t.subject}</td>
+          <tr key={t.id} className="cursor-pointer text-slate-300 transition hover:bg-slate-800" onClick={() => openTicket(t)}>
+            <td className="px-6 py-3 font-mono text-xs text-slate-400">{t.email ?? t.user_id.slice(0, 8)}</td>
+            <td className="px-6 py-3 font-medium text-slate-100">{t.subject}</td>
             <td className="px-6 py-3 text-sm">{t.category}</td>
             <td className="px-6 py-3"><Badge tone={tone(t.status)}>{t.status}</Badge></td>
-            <td className="px-6 py-3 text-sm text-slate-500">{new Date(t.updated_at).toLocaleString()}</td>
-            <td className="px-6 py-3 text-right"><Inbox className="ml-auto h-4 w-4 text-emerald-600" /></td>
+            <td className="px-6 py-3 text-sm text-slate-400">{new Date(t.updated_at).toLocaleString()}</td>
+            <td className="px-6 py-3 text-right"><Inbox className="ml-auto h-4 w-4 text-emerald-400" /></td>
           </tr>
         ))}
       </Table>

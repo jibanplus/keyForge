@@ -55,12 +55,12 @@ export default function AdminOverview() {
       <Card className="p-5">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-sky-50 text-sky-600">
+            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-sky-500/10 text-sky-400">
               <Percent className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-sm text-slate-500">Seller Earnings Rate</p>
-              <p className="text-xl font-bold text-slate-900">{formatUsd(rate)} per $100 GCP usage</p>
+              <p className="text-sm text-slate-400">Seller Earnings Rate</p>
+              <p className="text-xl font-bold text-slate-100">{formatUsd(rate)} per $100 GCP usage</p>
               <p className="text-xs text-slate-400">Seller earnings appear after a seller passes $100 of real usage</p>
             </div>
           </div>
@@ -73,8 +73,8 @@ export default function AdminOverview() {
         <Table head={['Email', 'Balance', 'Status', 'Joined']}>
           {sellers.length === 0 && <EmptyRow colSpan={4} text="No sellers yet" />}
           {sellers.map(b => (
-            <tr key={b.id} className="text-slate-700">
-              <td className="px-6 py-3 font-medium text-slate-900">{b.email}</td>
+            <tr key={b.id} className="text-slate-300">
+              <td className="px-6 py-3 font-medium text-slate-100">{b.email}</td>
               <td className="px-6 py-3">{formatUsd(b.balance_usd)}</td>
               <td className="px-6 py-3"><Badge tone={b.status === 'active' ? 'green' : 'red'}>{b.status}</Badge></td>
               <td className="px-6 py-3">{formatDate(b.created_at)}</td>
@@ -88,7 +88,7 @@ export default function AdminOverview() {
         <Table head={['Time', 'Model', 'Tokens', 'Cost', 'Charged', 'Status']}>
           {usage.length === 0 && <EmptyRow colSpan={6} text="No usage yet" />}
           {usage.slice(0, 25).map(l => (
-            <tr key={l.id} className="text-slate-700">
+            <tr key={l.id} className="text-slate-300">
               <td className="px-6 py-3 text-xs text-slate-400">{new Date(l.created_at).toLocaleString()}</td>
               <td className="px-6 py-3 font-mono text-xs">{l.model}</td>
               <td className="px-6 py-3">{(l.prompt_tokens ?? 0) + (l.completion_tokens ?? 0)}</td>

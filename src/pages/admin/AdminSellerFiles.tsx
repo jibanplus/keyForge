@@ -80,15 +80,15 @@ export default function AdminSellerFiles() {
         <Table head={['Seller', 'File', 'Status', 'Active Time', 'Usage', 'Uploaded', 'Actions']}>
           {files.length === 0 && <EmptyRow colSpan={7} text="No seller files yet" />}
           {files.map(f => (
-            <tr key={f.id} className="text-slate-700">
-              <td className="px-6 py-3 font-mono text-xs text-slate-500">{f.profiles?.email ?? f.seller_id.slice(0, 8)}</td>
-              <td className="px-6 py-3 font-medium text-slate-900">{f.name}</td>
+            <tr key={f.id} className="text-slate-300">
+              <td className="px-6 py-3 font-mono text-xs text-slate-400">{f.profiles?.email ?? f.seller_id.slice(0, 8)}</td>
+              <td className="px-6 py-3 font-medium text-slate-100">{f.name}</td>
               <td className="px-6 py-3"><Badge tone={f.status === 'active' ? 'green' : f.status === 'pending' ? 'amber' : 'red'}>{f.status}</Badge></td>
               <td className="px-6 py-3 font-mono text-xs">{formatDuration(liveSeconds(f))}</td>
               <td className="px-6 py-3">
-                <span className="font-mono text-xs font-semibold text-slate-900">{formatUsd(Number(f.usage_usd ?? 0))}</span>
+                <span className="font-mono text-xs font-semibold text-slate-100">{formatUsd(Number(f.usage_usd ?? 0))}</span>
               </td>
-              <td className="px-6 py-3 text-sm text-slate-500">{new Date(f.created_at).toLocaleDateString()}</td>
+              <td className="px-6 py-3 text-sm text-slate-400">{new Date(f.created_at).toLocaleDateString()}</td>
               <td className="px-6 py-3">
                 <div className="flex gap-2">
                   <Button variant="secondary" className="!px-3 !py-1.5" onClick={() => download(f)} title="Download JSON"><Download className="h-4 w-4" /></Button>
