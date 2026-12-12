@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { CloudUpload, Clock, FileJson, Power } from 'lucide-react';
+import { CloudUpload, Clock, FileJson, Power, Download } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Card, CardHeader, Button, Input, Textarea, Badge, Table, EmptyRow } from '@/components/ui';
 import { formatDuration } from '@/lib/time';
+import { formatUsd } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import type { SellerFile } from '@/types';
 
@@ -59,6 +60,22 @@ export default function SellerFiles() {
     load();
   };
 
+  const download = async (f: SellerFile) => {
+    const { data, error } = await supabase
+      .from('seller_files')
+      .select('credential_json')
+      .eq('id', f.id)
+      .single();
+    if (error || !data?.credential_json) { alert('Could not load the JSON content for this file.'); return; }
+    const blob = new Blob([JSON.stringify(data.credential_json, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = (f.name || 'seller-file') + '.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const liveSeconds = (f: SellerFile) => {
     if (f.status !== 'active' || !f.activated_at) return Number(f.active_seconds ?? 0);
     return Number(f.active_seconds ?? 0) + Math.floor((Date.now() - new Date(f.activated_at).getTime()) / 1000);
@@ -74,8 +91,8 @@ export default function SellerFiles() {
         subtitle="Upload unlimited Google AI credential JSON files. Active time is counted while the admin keeps a file active."
         action={<Button onClick={() => setShowAdd(true)}><CloudUpload className="h-4 w-4" /> Upload JSON</Button>}
       />
-      <Table head={['File', 'Status', 'Active Time', 'Uploaded', '']}>
-        {files.length === 0 && <EmptyRow colSpan={5} text="No files yet — upload your first credential JSON" />}
+      <Table head={['File', 'Status', 'Active Time', 'Usage', 'Uploaded', '']}>
+        {files.length === 0 && <EmptyRow colSpan={6} text="No files yet — upload your first credential JSON" />}
         {files.map(f => (
           <tr key={f.id} className="text-slate-700">
             <td className="px-6 py-3">
@@ -91,9 +108,13 @@ export default function SellerFiles() {
                 {formatDuration(liveSeconds(f))}
               </span>
             </td>
+            <td className="px-6 py-3">
+              <span className="font-mono text-xs text-slate-600">{formatUsd(Number(f.usage_usd ?? 0))}</span>
+            </td>
             <td className="px-6 py-3 text-sm text-slate-500">{new Date(f.created_at).toLocaleDateString()}</td>
             <td className="px-6 py-3 text-right">
-              {f.status === 'suspended' && <span className="inline-flex items-center gap-1 text-xs text-rose-500"><Power className="h-3 w-3" /> paused by admin</span>}
+              <Button variant="secondary" className="!px-3 !py-1.5" title="Download JSON" onClick={() => download(f)}><Download className="h-4 w-4" /></Button>
+              {f.status === 'suspended' && <span className="ml-2 inline-flex items-center gap-1 text-xs text-rose-500"><Power className="h-3 w-3" /> paused by admin</span>}
             </td>
           </tr>
         ))}

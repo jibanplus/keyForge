@@ -15,6 +15,7 @@ export type SellerFile = {
   provider_type: string;
   status: 'pending' | 'active' | 'suspended' | 'rejected';
   active_seconds: number;
+  usage_usd?: number;
   activated_at: string | null;
   created_at: string;
   profiles?: { email: string };
