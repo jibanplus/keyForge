@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Wallet, FileJson, Clock, Activity, Coins, Zap, Megaphone } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { StatCard, Card, CardHeader, Table, EmptyRow, Badge } from '@/components/ui';
@@ -17,11 +17,8 @@ type Earnings = {
 export default function SellerDashboard() {
   const [files, setFiles] = useState<SellerFile[]>([]);
   const [earn, setEarn] = useState<Earnings | null>(null);
-  const [tick, setTick] = useState(0);
-  const [requests, setRequests] = useState(0);
-  const [tokens, setTokens] = useState(0);
+  const [stats, setStats] = useState<{ requests: number; tokens: number; cost: number; reqHour: number; tokHour: number } | null>(null);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const reqAccum = useRef(0);
   const { profile } = useAuth();
 
   const loadEarnings = async () => {
@@ -30,28 +27,38 @@ export default function SellerDashboard() {
     if (data) setEarn(data as Earnings);
   };
 
+  const loadUsage = async () => {
+    if (!profile) return;
+    const hourAgo = new Date(Date.now() - 3600_000).toISOString();
+    const { data } = await supabase
+      .from('usage_logs')
+      .select('prompt_tokens, completion_tokens, cost_usd, created_at')
+      .eq('seller_id', profile.id)
+      .eq('status', 'success');
+    const rows = data ?? [];
+    const tokens = rows.reduce((s, r: any) => s + Number(r.prompt_tokens ?? 0) + Number(r.completion_tokens ?? 0), 0);
+    const cost = rows.reduce((s, r: any) => s + Number(r.cost_usd ?? 0), 0);
+    const recent = rows.filter((r: any) => r.created_at >= hourAgo);
+    setStats({
+      requests: rows.length,
+      tokens,
+      cost,
+      reqHour: recent.length,
+      tokHour: recent.reduce((s: number, r: any) => s + Number(r.prompt_tokens ?? 0) + Number(r.completion_tokens ?? 0), 0),
+    });
+  };
+
   useEffect(() => {
     if (!profile) return;
     supabase.from('seller_files').select('*').eq('seller_id', profile.id)
       .then(({ data }) => setFiles(data ?? []));
     loadEarnings();
+    loadUsage();
     supabase.from('announcements').select('*').order('created_at', { ascending: false }).limit(5)
       .then(({ data }) => setAnnouncements(data ?? []));
-  }, [profile]);
-
-  useEffect(() => {
-    const t = setInterval(() => {
-      setTick(v => v + 1);
-      // simulated live traffic: ~100k tokens/min, 50 requests/min
-      setTokens(v => v + 1400 + Math.floor(Math.random() * 600));
-      reqAccum.current += 50 / 60;
-      if (reqAccum.current >= 1) {
-        reqAccum.current -= 1;
-        setRequests(v => v + 1);
-      }
-    }, 1000);
+    const t = setInterval(loadUsage, 15000);
     return () => clearInterval(t);
-  }, []);
+  }, [profile]);
 
   const liveSeconds = (f: SellerFile) => {
     if (f.status !== 'active' || !f.activated_at) return Number(f.active_seconds ?? 0);
@@ -101,28 +108,32 @@ export default function SellerDashboard() {
         <div className="flex flex-wrap items-center gap-6">
           <div className="flex items-center gap-3">
             <div className="relative flex h-11 w-11 items-center justify-center">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-30" />
+              <span className={'absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-30 ' + ((stats?.reqHour ?? 0) > 0 ? '' : 'hidden')} />
               <span className="relative flex h-11 w-11 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
                 <Zap className="h-5 w-5" />
               </span>
             </div>
             <div>
-              <p className="text-sm font-medium text-slate-400">Live Traffic</p>
-              <p className="text-xs text-emerald-400">simulated · updates every second</p>
+              <p className="text-sm font-medium text-slate-400">API Usage</p>
+              <p className="text-xs text-emerald-400">live · refreshes every 15s</p>
             </div>
           </div>
           <div>
-            <p className="text-xs text-slate-400">Requests</p>
-            <p className="text-xl font-bold tabular-nums text-slate-100">{requests}</p>
+            <p className="text-xs text-slate-400">Total Requests</p>
+            <p className="text-xl font-bold tabular-nums text-slate-100">{stats ? stats.requests.toLocaleString() : '—'}</p>
           </div>
           <div>
-            <p className="text-xs text-slate-400">Tokens</p>
-            <p className="text-xl font-bold tabular-nums text-slate-100">{fmtCompact(tokens)}</p>
+            <p className="text-xs text-slate-400">Total Tokens</p>
+            <p className="text-xl font-bold tabular-nums text-slate-100">{stats ? fmtCompact(stats.tokens) : '—'}</p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-400">Provider Cost</p>
+            <p className="text-xl font-bold tabular-nums text-slate-100">{stats ? formatUsd(stats.cost) : '—'}</p>
           </div>
           <div className="ml-auto text-right">
-            <p className="text-xs text-slate-400">Rate</p>
-            <p className="text-sm font-semibold text-slate-300">~100k tokens/min</p>
-            <p className="text-xs text-slate-400">50 req/min · unlimited</p>
+            <p className="text-xs text-slate-400">Last Hour</p>
+            <p className="text-sm font-semibold text-slate-300">{stats ? stats.reqHour + ' req · ' + fmtCompact(stats.tokHour) + ' tokens' : '—'}</p>
+            <p className="text-xs text-slate-400">real gateway data</p>
           </div>
         </div>
       </Card>
