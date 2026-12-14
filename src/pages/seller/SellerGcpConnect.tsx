@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Cloud, Copy, Check, Link2, Trash2, KeyRound, RefreshCw } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Cloud, Copy, Check, Link2, Trash2, KeyRound, RefreshCw, Wand2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Card, CardHeader, Button, Input, Badge, Table, EmptyRow } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
@@ -19,7 +19,13 @@ export default function SellerGcpConnect() {
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
+  const [autoId, setAutoId] = useState<string | null>(null);
+  const [autoError, setAutoError] = useState<{ id: string; msg: string } | null>(null);
+  const tokenClient = useRef<any>(null);
+  const pendingConn = useRef<Connection | null>(null);
   const { profile } = useAuth();
+
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
 
   const load = async () => {
     if (!profile) return;
@@ -32,6 +38,64 @@ export default function SellerGcpConnect() {
   };
 
   useEffect(() => { load(); }, [profile]);
+
+  useEffect(() => {
+    if (!googleClientId) return;
+    const init = () => {
+      const w = window as any;
+      if (!w.google?.accounts?.oauth2) return;
+      tokenClient.current = w.google.accounts.oauth2.initTokenClient({
+        client_id: googleClientId,
+        scope: 'https://www.googleapis.com/auth/cloud-platform',
+        callback: async (resp: any) => {
+          const conn = pendingConn.current;
+          pendingConn.current = null;
+          setAutoId(null);
+          if (!conn || !resp?.access_token) { setAutoError({ id: conn?.id ?? '', msg: 'Google sign-in was cancelled or failed.' }); return; }
+          await runAutoConnect(conn, resp.access_token);
+        },
+      });
+    };
+    if ((window as any).google?.accounts?.oauth2) { init(); return; }
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.async = true;
+    s.onload = init;
+    document.head.appendChild(s);
+  }, [googleClientId]);
+
+  const startAutoConnect = (c: Connection) => {
+    setAutoError(null);
+    if (!googleClientId) { alert('Auto-connect is not configured yet. Use the Cloud Shell script below.'); return; }
+    if (!tokenClient.current) { alert('Google sign-in is still loading — try again in a second.'); return; }
+    pendingConn.current = c;
+    setAutoId(c.id);
+    tokenClient.current.requestAccessToken();
+  };
+
+  const runAutoConnect = async (c: Connection, accessToken: string) => {
+    setAutoId(c.id);
+    const fnUrl = import.meta.env.VITE_SUPABASE_URL + '/functions/v1/gcp-auto-connect';
+    try {
+      const res = await fetch(fnUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ setup_token: c.setup_token, access_token: accessToken }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setAutoError({ id: c.id, msg: data.error || 'Auto-connect failed' });
+        alert('Auto-connect failed: ' + (data.error || 'unknown error'));
+        return;
+      }
+      load();
+    } catch {
+      setAutoError({ id: c.id, msg: 'Network error' });
+      alert('Network error — check your connection and try again.');
+    } finally {
+      setAutoId(null);
+    }
+  };
 
   const connect = async () => {
     if (!projectId.trim()) { alert('Enter your Google Cloud project ID'); return; }
@@ -152,14 +216,25 @@ export default function SellerGcpConnect() {
               <td className="max-w-xl px-6 py-3">
                 {c.status !== 'connected' ? (
                   <div className="space-y-2">
+                    {googleClientId && (
+                      <button
+                        onClick={() => startAutoConnect(c)}
+                        disabled={autoId === c.id}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-cyan-600 px-3 py-2 text-xs font-medium text-white transition hover:from-emerald-500 hover:to-cyan-500 disabled:opacity-50"
+                      >
+                        <Wand2 className="h-4 w-4" />
+                        {autoId === c.id ? 'Connecting…' : 'Auto Connect with Google'}
+                      </button>
+                    )}
                     <button onClick={() => copy(buildScript(c), 'scr-' + c.id)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 transition hover:bg-slate-800">
                       {copied === 'scr-' + c.id ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
-                      {copied === 'scr-' + c.id ? 'Copied!' : 'Copy script'}
+                      {copied === 'scr-' + c.id ? 'Copied!' : 'Copy script (manual)'}
                     </button>
                     <p className="text-xs text-slate-400">
-                      console.cloud.google.com → select this project → Cloud Shell → paste → Enter.
-                      The JSON appears in My JSON Files automatically.
+                      Auto Connect: Google login → everything is created automatically, including a new project if needed.
+                      Manual: console.cloud.google.com → Cloud Shell → paste → Enter.
                     </p>
+                    {autoError?.id === c.id && <p className="text-xs text-rose-400">{autoError.msg}</p>}
                   </div>
                 ) : (
                   <div className="flex items-center gap-2 text-xs text-slate-400">
