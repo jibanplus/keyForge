@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Cloud, Copy, Check, Link2, Trash2, KeyRound, RefreshCw, Wand2 } from 'lucide-react';
+import { Cloud, Copy, Check, Link2, Trash2, KeyRound, RefreshCw, Wand2, ExternalLink, ListChecks } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Card, CardHeader, Button, Input, Badge, Table, EmptyRow } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
@@ -268,6 +268,81 @@ export default function SellerGcpConnect() {
               <li>The JSON key is sent to KeyForge over an encrypted connection and the local copy is deleted</li>
               <li>Admin approves it — then your project starts earning</li>
             </ul>
+          </div>
+        </div>
+      </Card>
+
+      <Card className="p-6">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-500/10 text-sky-400">
+            <ListChecks className="h-5 w-5" />
+          </div>
+          <div className="flex-1">
+            <h3 className="font-semibold text-slate-100">Manual setup guide</h3>
+            <p className="mt-1 text-sm text-slate-400">
+              Prefer doing it yourself? Follow these steps in Google Cloud Console, download the JSON key, then upload it in{' '}
+              <a href="/files" className="text-emerald-400 underline underline-offset-2 hover:text-emerald-300">My JSON Files</a>.
+            </p>
+            <ol className="mt-4 space-y-3 text-sm">
+              {([
+                {
+                  title: 'Open your project',
+                  desc: 'Go to Google Cloud Console, pick your project (or create a new one) — the project ID must match what you registered above.',
+                  link: 'https://console.cloud.google.com/',
+                  linkText: 'Open Console',
+                },
+                {
+                  title: 'Enable the APIs',
+                  desc: 'Enable Gemini API (Generative Language) and Vertex AI API so the key can actually call models.',
+                  link: 'https://console.cloud.google.com/apis/library/generativelanguage.googleapis.com',
+                  linkText: 'Gemini API',
+                  link2: 'https://console.cloud.google.com/apis/library/aiplatform.googleapis.com',
+                  link2Text: 'Vertex AI API',
+                },
+                {
+                  title: 'Create a service account',
+                  desc: 'IAM & Admin → Service Accounts → Create Service Account → name it keyforge-sa → skip optional steps → Done. Then open it → Permissions tab → Grant access and add these roles: Service Usage Consumer, Service Account User, Vertex AI Administrator.',
+                  link: 'https://console.cloud.google.com/iam-admin/serviceaccounts',
+                  linkText: 'Service Accounts',
+                },
+                {
+                  title: 'Allow key creation (org policy)',
+                  desc: 'If your org blocks key creation: IAM & Admin → Organization Policies → search "Disable service account key creation" → Manage policy → Override parent\'s policy → set to allow → Set policy. Also check "API keys" policy the same way.',
+                  link: 'https://console.cloud.google.com/iam-admin/orgpolicies',
+                  linkText: 'Organization Policies',
+                },
+                {
+                  title: 'Create the JSON key',
+                  desc: 'Open the service account → Keys tab → Add Key → Create new key → JSON → Create. A .json file downloads automatically.',
+                  link: 'https://console.cloud.google.com/iam-admin/serviceaccounts',
+                  linkText: 'Service Accounts',
+                },
+                {
+                  title: 'Upload to KeyForge',
+                  desc: 'Go to My JSON Files, upload the downloaded .json file, give it a name — admin approves it and your project starts earning.',
+                  link: '/files',
+                  linkText: 'My JSON Files',
+                },
+              ] as { title: string; desc: string; link: string; linkText: string; link2?: string; link2Text?: string }[]).map((s, i) => (
+                <li key={i} className="flex gap-3">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-emerald-500/10 text-xs font-bold text-emerald-400">{i + 1}</span>
+                  <div>
+                    <p className="font-medium text-slate-200">{s.title}</p>
+                    <p className="mt-0.5 text-slate-400">{s.desc}</p>
+                    <span className="mt-1 inline-flex flex-wrap gap-2">
+                      <a href={s.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-sky-400 hover:text-sky-300">
+                        <ExternalLink className="h-3 w-3" /> {s.linkText}
+                      </a>
+                      {s.link2 && (
+                        <a href={s.link2} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-sky-400 hover:text-sky-300">
+                          <ExternalLink className="h-3 w-3" /> {s.link2Text}
+                        </a>
+                      )}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
       </Card>
