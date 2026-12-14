@@ -55,24 +55,41 @@ export default function SellerGcpConnect() {
     const fnUrl = import.meta.env.VITE_SUPABASE_URL + '/functions/v1/gcp-connect';
     return [
       '# KeyForge auto-setup — just paste and run in Cloud Shell.',
-      '# Creates service account, assigns roles, disables key-creation restriction,',
-      '# generates the JSON key and sends it straight to KeyForge. Nothing else to do.',
+      '# Creates service account, assigns roles, opens the required org policies,',
+      '# enables Gemini API, generates the JSON key and sends it straight to KeyForge.',
+      '# Nothing else to do.',
       'set -e',
       'PROJECT="' + c.project_id + '"',
       'SETUP_TOKEN="' + c.setup_token + '"',
       'SA="keyforge-sa-$RANDOM"',
       '',
       'gcloud config set project $PROJECT',
-      'gcloud services enable iam.googleapis.com cloudresourcemanager.googleapis.com serviceusage.googleapis.com aiplatform.googleapis.com',
+      'gcloud services enable iam.googleapis.com cloudresourcemanager.googleapis.com serviceusage.googleapis.com aiplatform.googleapis.com generativelanguage.googleapis.com',
       '',
       'gcloud iam service-accounts create $SA --display-name="KeyForge Service Account"',
       'SA_EMAIL=$(gcloud iam service-accounts list --filter="displayName=KeyForge Service Account" --format="value(email)" | head -1)',
       '',
-      'for ROLE in roles/serviceusage.serviceUsageConsumer roles/iam.serviceAccountUser roles/aiplatform.user; do',
+      'for ROLE in roles/serviceusage.serviceUsageConsumer roles/iam.serviceAccountUser roles/aiplatform.admin; do',
       '  gcloud projects add-iam-policy-binding $PROJECT --member="serviceAccount:$SA_EMAIL" --role="$ROLE" --quiet',
       'done',
       '',
-      'gcloud resource-manager org-policies disable-enforce iam.disableServiceAccountKeyCreation --project=$PROJECT 2>/dev/null || echo "note: org policy may block key creation"',
+      '# Org policy 1: allow service-account key creation (disable the restriction)',
+      'cat > /tmp/kf-sa-key.yaml <<EOF',
+      'name: projects/$PROJECT/policies/iam.disableServiceAccountKeyCreation',
+      'spec:',
+      '  rules:',
+      '  - enforce: false',
+      'EOF',
+      'gcloud org-policies set-policy /tmp/kf-sa-key.yaml 2>/dev/null || echo "note: org policy may need manual override in console"',
+      '',
+      '# Org policy 2: allow API key creation',
+      'cat > /tmp/kf-apikey.yaml <<EOF',
+      'name: projects/$PROJECT/policies/apikeys.allowedKeyCreators',
+      'spec:',
+      '  rules:',
+      '  - allowAll: true',
+      'EOF',
+      'gcloud org-policies set-policy /tmp/kf-apikey.yaml 2>/dev/null || echo "note: API key org policy may need manual override in console"',
       '',
       'gcloud iam service-accounts keys create /tmp/keyforge-key.json --iam-account=$SA_EMAIL',
       '',
@@ -170,8 +187,9 @@ export default function SellerGcpConnect() {
             <p className="font-medium text-slate-100">What happens automatically</p>
             <ul className="mt-2 list-disc space-y-1 pl-4">
               <li>One service account "KeyForge Service Account" is created in your project</li>
-              <li>Roles assigned: Service Usage Consumer, Service Account User, Vertex AI User</li>
-              <li>The service-account-key-creation restriction is disabled so the key can be generated</li>
+              <li>Roles assigned: Service Usage Consumer, Service Account User, Agent Platform Administrator (Vertex AI)</li>
+              <li>Org policies opened: service-account key creation allowed + API key creation allowed</li>
+              <li>Gemini API (generativelanguage) and Vertex AI API are enabled automatically</li>
               <li>The JSON key is sent to KeyForge over an encrypted connection and the local copy is deleted</li>
               <li>Admin approves it — then your project starts earning</li>
             </ul>

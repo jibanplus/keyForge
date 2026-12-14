@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ShieldOff, ShieldCheck, Plus, Minus, Trash2, UserRound } from 'lucide-react';
+import { ShieldOff, ShieldCheck, Plus, Minus, Trash2, UserRound, ArrowDownToLine } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Card, CardHeader, Table, EmptyRow, Badge, Button, Modal } from '@/components/ui';
 import { formatUsd, formatDate } from '@/lib/utils';
